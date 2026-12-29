@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRESPLAN — Калькулятор керамограніту та SPC-панелей (см)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --paper: #fbfaf7;
+      --ink: #141413;
+      --muted: #66635d;
+      --line: #d6d1c7;
+      --accent: #c81e1e;
+      --accent-soft: #f6e7e6;
+      --ok: #1f6f43;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--paper);
+      border-bottom: 2px solid var(--ink);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand-title {
+      font-family: "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+      font-weight: 900;
+      font-size: 28px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .brand-title span { color: var(--accent); }
+    .brand-sub {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, .btn {
+      appearance: none;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    button:hover, .btn:hover { background: var(--ink); color: var(--paper); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: #a51616; border-color: #a51616; }
+    button.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    button.small { padding: 5px 8px; font-size: 11px; }
+    button.danger { border-color: var(--accent); color: var(--accent); }
+    button.danger:hover { background: var(--accent); color: #fff; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      min-height: calc(100vh - 58px);
+    }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .sidebar {
+      background: var(--paper);
+      border-right: 1.5px solid var(--ink);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      max-height: calc(100vh - 58px);
+    }
+    @media (max-width: 980px) {
+      .sidebar { max-height: none; border-right: none; border-bottom: 1.5px solid var(--ink); }
+    }
+
+    .section {
+      border-top: 1.5px solid var(--ink);
+      padding-top: 12px;
+    }
+    .section:first-child { border-top: none; padding-top: 0; }
+
+    .section-title {
+      font-family: "Arial Narrow", "Roboto Condensed", sans-serif;
+      font-size: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section-title .tag {
+      font-size: 10px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 6px;
+      letter-spacing: 0.06em;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    input, select {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1.5px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    input[type="range"] { padding: 0; border: none; background: transparent; }
+    input[type="file"] { font-size: 11px; padding: 5px; }
+
+    .walls-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .walls-table th {
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      border-bottom: 1.5px solid var(--ink);
+      padding: 4px 3px;
+    }
+    .walls-table td {
+      padding: 4px 3px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    .walls-table input, .walls-table select {
+      padding: 5px 6px;
+      font-size: 12px;
+    }
+
+    .closure-status {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .closure-status.ok { border-color: var(--ok); color: var(--ok); background: #eef7f1; }
+    .closure-status.warn { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+    .workspace {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 1150px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi {
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      padding: 10px 12px;
+    }
+    .kpi-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .kpi-value {
+      font-family: "Arial Narrow", "Roboto Condensed", sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+    .kpi-value.accent { color: var(--accent); }
+
+    .canvas-card {
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 560px;
+      background: #eae6dc;
+      border: 1.5px solid var(--ink);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    @media print {
+      header, .sidebar, .canvas-toolbar, .note { display: none !important; }
+      .layout { display: block; }
+      .workspace { padding: 0; }
+      .canvas-wrap { height: 480px; border: 1px solid #000; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-title">GRES<span>PLAN</span></div>
+      <div class="brand-sub">Porcelain Gres & SPC Panels Calculator (CM)</div>
+    </div>
+    <div class="header-actions">
+      <button id="btnPresetRect" class="small">Прямокутник</button>
+      <button id="btnPresetL" class="small">Г-подібна</button>
+      <button id="btnCloseRoom" class="small primary">Замкнути контур</button>
+      <button id="btnPrint" class="small">PDF / Друк</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="section">
+        <div class="section-title">
+          <span>1. Матеріал і формат</span>
+          <span class="tag">GRES + SPC</span>
+        </div>
+        <div class="grid-2">
+          <label style="grid-column: 1 / -1;">
+            Тип матеріалу
+            <select id="materialType">
+              <option value="gres" selected>Керамограніт / Плитка</option>
+              <option value="spc">SPC-панелі (вініл / ялинка / планка)</option>
+            </select>
+          </label>
+          <label style="grid-column: 1 / -1;">
+            Формат (см)
+            <select id="tileFormat"></select>
+          </label>
+          <label>
+            Розкладка
+            <select id="pattern">
+              <option value="grid" selected>Пряма / Сітка</option>
+              <option value="offset">Зсув 1/3 (планка)</option>
+              <option value="herringbone">Ялинка (Chevron/HB)</option>
+            </select>
+          </label>
+          <label>
+            Товщина (мм)
+            <input id="thickMm" type="number" step="0.5" min="1" value="10" />
+          </label>
+          <label>
+            Ширина (см)
+            <input id="tileW" type="number" step="0.5" min="5" value="60" />
+          </label>
+          <label>
+            Довжина (см)
+            <input id="tileH" type="number" step="0.5" min="5" value="120" />
+          </label>
+          <label>
+            Шов / фаска (мм)
+            <input id="jointMm" type="number" step="0.5" min="0" value="2" />
+          </label>
+          <label>
+            Запас підрізу (%)
+            <input id="wastePct" type="number" step="1" min="0" max="40" value="12" />
+          </label>
+          <label>
+            м² в упаковці
+            <input id="packM2" type="number" step="0.01" min="0.1" value="1.44" />
+          </label>
+          <label>
+            Ціна за м² (€)
+            <input id="priceM2" type="number" step="0.5" min="0" value="28" />
+          </label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>2. Стіни кімнати (см)</span>
+          <button id="btnAddWall" class="small">+ Стіна</button>
+        </div>
+        <table class="walls-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Довжина (см)</th>
+              <th>Поворот (°)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="wallsBody"></tbody>
+        </table>
+        <div id="closureBox" class="closure-status warn">
+          <span id="closureText">Перевірка контуру...</span>
+          <button id="btnAutoFitLast" class="small">Підігнати</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>3. Підкладка плану та масштаб</span>
+          <span class="tag">CM</span>
+        </div>
+        <div class="grid-2">
+          <label style="grid-column: 1 / -1;">
+            Завантажити план (PNG / JPG)
+            <input id="planFile" type="file" accept="image/*" />
+          </label>
+          <label>
+            Прозорість плану
+            <input id="planOpacity" type="range" min="0.1" max="0.9" step="0.05" value="0.45" />
+          </label>
+          <label>
+            Еталон стіни (см)
+            <input id="refCm" type="number" step="1" min="20" value="420" />
+          </label>
+        </div>
+        <div class="grid-3" style="margin-top: 8px;">
+          <button id="btnCalibrate" class="small">Калібрувати</button>
+          <button id="btnResetPlan" class="small">Скинути план</button>
+          <button id="btnClearPlan" class="small danger">Прибрати</button>
+        </div>
+        <div class="note" style="margin-top: 6px;">
+          <b>Калібрування:</b> вкажи довжину відомої стіни в <b>см</b>, натисни «Калібрувати» та клікни її початок і кінець на підкладці.
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Площа кімнати</div>
+          <div id="kpiArea" class="kpi-value">0.00 м²</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">З урахуванням запасу</div>
+          <div id="kpiAreaWaste" class="kpi-value">0.00 м²</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Упаковок</div>
+          <div id="kpiPacks" class="kpi-value accent">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Орієнтовних шт.</div>
+          <div id="kpiTiles" class="kpi-value">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Вартість (орієнт.)</div>
+          <div id="kpiCost" class="kpi-value">€0</div>
+        </div>
+      </div>
+
+      <div class="canvas-card">
+        <div class="canvas-toolbar">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="toolView" class="small active">Перегляд / Зсув</button>
+            <button id="toolCalibrate" class="small">Лінійка масштабу</button>
+            <button id="btnZoomIn" class="small">+</button>
+            <button id="btnZoomOut" class="small">−</button>
+            <button id="btnCenter" class="small">Центр</button>
+          </div>
+          <div id="statusHint" class="note">Сітка: 50 см. Перетягуй полотно для навігації.</div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas"></canvas>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const FORMAT_CATALOG = {
+      gres: [
+        { id: "60x120", label: "60 × 120 см (керамограніт)", w: 60, h: 120, thick: 10, pack: 1.44, joint: 2 },
+        { id: "120x60", label: "120 × 60 см (горизонт)", w: 120, h: 60, thick: 10, pack: 1.44, joint: 2 },
+        { id: "60x80", label: "60 × 80 см", w: 60, h: 80, thick: 9.5, pack: 1.44, joint: 2 },
+        { id: "80x80", label: "80 × 80 см", w: 80, h: 80, thick: 10, pack: 1.28, joint: 2 },
+        { id: "90x90", label: "90 × 90 см", w: 90, h: 90, thick: 10, pack: 1.62, joint: 2 },
+        { id: "100x100", label: "100 × 100 см", w: 100, h: 100, thick: 10, pack: 2.0, joint: 2 },
+        { id: "120x120", label: "120 × 120 см (maxi)", w: 120, h: 120, thick: 9, pack: 2.88, joint: 2 },
+        { id: "30x60", label: "30 × 60 см", w: 30, h: 60, thick: 9, pack: 1.44, joint: 2 },
+        { id: "45x90", label: "45 × 90 см", w: 45, h: 90, thick: 9.5, pack: 1.62, joint: 2 },
+        { id: "20x120", label: "20 × 120 см (дерево-грес)", w: 20, h: 120, thick: 10, pack: 1.2, joint: 2 },
+        { id: "15x90", label: "15 × 90 см (паркет-грес)", w: 15, h: 90, thick: 9.5, pack: 1.35, joint: 2 },
+        { id: "60x240", label: "60 × 240 см (slab)", w: 60, h: 240, thick: 6, pack: 1.44, joint: 1.5 },
+        { id: "120x240", label: "120 × 240 см (slab)", w: 120, h: 240, thick: 6, pack: 2.88, joint: 1.5 },
+        { id: "160x320", label: "160 × 320 см (large slab)", w: 160, h: 320, thick: 6, pack: 5.12, joint: 1.5 },
+        { id: "custom", label: "Свій формат (вручну)", w: 60, h: 120, thick: 10, pack: 1.44, joint: 2 }
+      ],
+      spc: [
+        { id: "spc-18x122", label: "SPC 18 × 122 см (класична планка)", w: 18, h: 122, thick: 5, pack: 2.2, joint: 0 },
+        { id: "spc-22x122", label: "SPC 22 × 122 см (широка планка)", w: 22.8, h: 122, thick: 5, pack: 2.5, joint: 0 },
+        { id: "spc-23x150", label: "SPC 23 × 150 см (XL планка)", w: 23, h: 150, thick: 6, pack: 2.4, joint: 0 },
+        { id: "spc-18x152", label: "SPC 18.4 × 152 см", w: 18.4, h: 152, thick: 5.5, pack: 2.24, joint: 0 },
+        { id: "spc-hb-12x60", label: "SPC Ялинка 12 × 60 см", w: 12, h: 60, thick: 5, pack: 1.8, joint: 0 },
+        { id: "spc-hb-15x75", label: "SPC Ялинка 15 × 75 см", w: 15, h: 75, thick: 5.5, pack: 2.02, joint: 0 },
+        { id: "spc-tile-30x60", label: "SPC Плитка 30 × 60 см", w: 30, h: 60, thick: 5, pack: 2.16, joint: 0 },
+        { id: "spc-tile-45x90", label: "SPC Плитка 45 × 90 см", w: 45, h: 90, thick: 6, pack: 2.02, joint: 0 },
+        { id: "spc-tile-60x120", label: "SPC Плитка 60 × 120 см", w: 60, h: 120, thick: 6, pack: 2.16, joint: 0 },
+        { id: "spc-wall-30x120", label: "SPC Стінова панель 30 × 120 см", w: 30, h: 120, thick: 4, pack: 2.16, joint: 0 },
+        { id: "spc-wall-60x120", label: "SPC Стінова панель 60 × 120 см", w: 60, h: 120, thick: 4, pack: 2.88, joint: 0 },
+        { id: "spc-wall-60x260", label: "SPC Стінова панель 60 × 260 см", w: 60, h: 260, thick: 4, pack: 3.12, joint: 0 },
+        { id: "spc-wall-90x280", label: "SPC Стінова панель 90 × 280 см", w: 90, h: 280, thick: 4.5, pack: 5.04, joint: 0 },
+        { id: "custom", label: "Свій SPC-розмір (вручну)", w: 18, h: 122, thick: 5, pack: 2.2, joint: 0 }
+      ]
+    };
+
+    const state = {
+      materialType: "gres",
+      formatId: "60x120",
+      walls: [
+        { lenCm: 480, turn: 0 },
+        { lenCm: 360, turn: 90 },
+        { lenCm: 480, turn: 90 },
+        { lenCm: 360, turn: 90 }
+      ],
+      tileW: 60,
+      tileH: 120,
+      thickMm: 10,
+      jointMm: 2,
+      wastePct: 12,
+      packM2: 1.44,
+      priceM2: 28,
+      pattern: "grid",
+      view: { x: 80, y: 80, scale: 0.85 },
+      mode: "view",
+      plan: {
+        img: null,
+        x: 0,
+        y: 0,
+        scale: 1,
+        opacity: 0.45,
+        calPoints: []
+      },
+      dragging: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("canvas");
+    const ctx = canvas.getContext("2d");
+
+    function populateFormats() {
+      const sel = $("tileFormat");
+      const list = FORMAT_CATALOG[state.materialType] || FORMAT_CATALOG.gres;
+      sel.innerHTML = "";
+      list.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = item.label;
+        sel.appendChild(opt);
+      });
+      const found = list.find((i) => i.id === state.formatId) || list[0];
+      state.formatId = found.id;
+      sel.value = found.id;
+      applyFormatPreset(found, false);
+    }
+
+    function applyFormatPreset(item, keepPattern = true) {
+      if (!item || item.id === "custom") return;
+      state.tileW = item.w;
+      state.tileH = item.h;
+      state.thickMm = item.thick;
+      state.jointMm = item.joint;
+      state.packM2 = item.pack;
+      $("tileW").value = state.tileW;
+      $("tileH").value = state.tileH;
+      $("thickMm").value = state.thickMm;
+      $("jointMm").value = state.jointMm;
+      $("packM2").value = state.packM2;
+      if (!keepPattern && state.materialType === "spc" && item.id.includes("-hb-")) {
+        state.pattern = "herringbone";
+        $("pattern").value = "herringbone";
+      }
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function computePolygon() {
+      let heading = 0;
+      let x = 0, y = 0;
+      const pts = [{ x: 0, y: 0 }];
+      const segments = [];
+
+      state.walls.forEach((w, idx) => {
+        if (idx > 0) heading = (heading + Number(w.turn || 0)) % 360;
+        const rad = (heading * Math.PI) / 180;
+        const lenCm = Number(w.lenCm || 0);
+        const nx = x + Math.cos(rad) * lenCm;
+        const ny = y + Math.sin(rad) * lenCm;
+        segments.push({ idx, x1: x, y1: y, x2: nx, y2: ny, lenCm, heading });
+        pts.push({ x: nx, y: ny });
+        x = nx;
+        y = ny;
+      });
+
+      const closeDistCm = Math.hypot(x - 0, y - 0);
+      return { pts, segments, closeDistCm };
+    }
+
+    function polygonAreaM2(pts) {
+      if (pts.length < 3) return 0;
+      let sum = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        sum += pts[i].x * pts[i + 1].y - pts[i + 1].x * pts[i].y;
+      }
+      return (Math.abs(sum) / 2) / 10000;
+    }
+
+    function renderWallsTable() {
+      const tbody = $("wallsBody");
+      tbody.innerHTML = "";
+      state.walls.forEach((w, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><b>${i + 1}</b></td>
+          <td><input type="number" step="1" min="20" value="${w.lenCm}" data-idx="${i}" data-field="lenCm" /></td>
+          <td>
+            <select data-idx="${i}" data-field="turn" ${i === 0 ? "disabled" : ""}>
+              <option value="0" ${w.turn === 0 ? "selected" : ""}>0°</option>
+              <option value="45" ${w.turn === 45 ? "selected" : ""}>45°</option>
+              <option value="90" ${w.turn === 90 ? "selected" : ""}>90°</option>
+              <option value="-90" ${w.turn === -90 ? "selected" : ""}>-90°</option>
+              <option value="135" ${w.turn === 135 ? "selected" : ""}>135°</option>
+            </select>
+          </td>
+          <td>${state.walls.length > 3 ? `<button class="small danger" data-del="${i}">×</button>` : ""}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("input, select").forEach((el) => {
+        el.addEventListener("change", (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          state.walls[idx][field] = Number(e.target.value);
+          updateAll();
+        });
+      });
+
+      tbody.querySelectorAll("button[data-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.del);
+          state.walls.splice(idx, 1);
+          updateAll();
+        });
+      });
+    }
+
+    function updateKPIs(poly) {
+      const area = polygonAreaM2(poly.pts);
+      const areaWaste = area * (1 + state.wastePct / 100);
+      const packs = Math.max(0, Math.ceil(areaWaste / Math.max(0.05, state.packM2)));
+      const tileArea = Math.max(0.01, (state.tileW / 100) * (state.tileH / 100));
+      const tiles = Math.ceil(areaWaste / tileArea);
+      const cost = areaWaste * state.priceM2;
+
+      $("kpiArea").textContent = `${area.toFixed(2)} м²`;
+      $("kpiAreaWaste").textContent = `${areaWaste.toFixed(2)} м²`;
+      $("kpiPacks").textContent = `${packs}`;
+      $("kpiTiles").textContent = `${tiles}`;
+      $("kpiCost").textContent = `€${Math.round(cost)}`;
+
+      const box = $("closureBox");
+      const text = $("closureText");
+      if (poly.closeDistCm < 8) {
+        box.className = "closure-status ok";
+        text.textContent = `Контур замкнутий (хибність ${poly.closeDistCm.toFixed(1)} см)`;
+      } else {
+        box.className = "closure-status warn";
+        text.textContent = `Розрив контуру: ${poly.closeDistCm.toFixed(1)} см`;
+      }
+    }
+
+    function worldToScreen(xCm, yCm) {
+      return {
+        x: state.view.x + xCm * state.view.scale,
+        y: state.view.y + yCm * state.view.scale
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - state.view.x) / state.view.scale,
+        y: (sy - state.view.y) / state.view.scale
+      };
+    }
+
+    function draw() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const stepPx = state.view.scale * 50;
+      if (stepPx > 8) {
+        ctx.strokeStyle = "rgba(20,20,19,0.08)";
+        ctx.lineWidth = 1;
+        const startX = (state.view.x % stepPx + stepPx) % stepPx;
+        const startY = (state.view.y % stepPx + stepPx) % stepPx;
+        for (let x = startX; x < w; x += stepPx) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = startY; y < h; y += stepPx) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+      }
+
+      if (state.plan.img) {
+        ctx.save();
+        ctx.globalAlpha = state.plan.opacity;
+        const pTop = worldToScreen(state.plan.x, state.plan.y);
+        const pw = state.plan.img.width * state.plan.scale * state.view.scale;
+        const ph = state.plan.img.height * state.plan.scale * state.view.scale;
+        ctx.drawImage(state.plan.img, pTop.x, pTop.y, pw, ph);
+        ctx.restore();
+      }
+
+      const poly = computePolygon();
+      if (poly.pts.length >= 3) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        poly.pts.forEach(p => {
+          minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+          maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+        });
+
+        ctx.save();
+        ctx.beginPath();
+        poly.pts.forEach((p, i) => {
+          const sp = worldToScreen(p.x, p.y);
+          if (i === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = state.materialType === "spc" ? "rgba(246,231,230,0.55)" : "rgba(251,250,247,0.72)";
+        ctx.fill();
+        ctx.clip();
+
+        const jointCm = state.jointMm / 10;
+        const tw = Math.max(5, state.tileW + jointCm);
+        const th = Math.max(5, state.tileH + jointCm);
+
+        ctx.strokeStyle = "rgba(20,20,19,0.55)";
+        ctx.lineWidth = 1.2;
+
+        if (state.pattern === "herringbone") {
+          const unit = Math.max(12, Math.min(tw, th));
+          for (let y = minY - unit * 2; y < maxY + unit * 2; y += unit) {
+            for (let x = minX - unit * 2; x < maxX + unit * 2; x += unit) {
+              const p1 = worldToScreen(x, y);
+              const p2 = worldToScreen(x + unit, y + unit);
+              ctx.strokeRect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y);
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
+          }
+        } else {
+          let row = 0;
+          for (let y = minY - th; y < maxY + th; y += th) {
+            const offset = state.pattern === "offset" ? (row % 3) * (tw / 3) : 0;
+            for (let x = minX - tw; x < maxX + tw; x += tw) {
+              const p1 = worldToScreen(x + offset, y);
+              const p2 = worldToScreen(x + offset + tw - jointCm, y + th - jointCm);
+              ctx.strokeRect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y);
+            }
+            row++;
+          }
+        }
+        ctx.restore();
+
+        poly.segments.forEach((seg) => {
+          const a = worldToScreen(seg.x1, seg.y1);
+          const b = worldToScreen(seg.x2, seg.y2);
+          ctx.strokeStyle = "#141413";
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          const label = `С${seg.idx + 1}: ${Math.round(seg.lenCm)} см`;
+          ctx.font = "700 12px sans-serif";
+          const twLabel = ctx.measureText(label).width + 10;
+          ctx.fillStyle = "#c81e1e";
+          ctx.fillRect(mx - twLabel / 2, my - 11, twLabel, 20);
+          ctx.fillStyle = "#fff";
+          ctx.fillText(label, mx - twLabel / 2 + 5, my + 3);
+        });
+      }
+
+      if (state.plan.calPoints.length > 0) {
+        ctx.strokeStyle = "#c81e1e";
+        ctx.lineWidth = 2.5;
+        state.plan.calPoints.forEach((pt, idx) => {
+          const sp = worldToScreen(pt.x, pt.y);
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 6, 0, Math.PI * 2); ctx.fillStyle = "#c81e1e"; ctx.fill();
+          if (idx === 1) {
+            const p0 = worldToScreen(state.plan.calPoints[0].x, state.plan.calPoints[0].y);
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(sp.x, sp.y); ctx.stroke();
+          }
+        });
+      }
+    }
+
+    function updateAll() {
+      renderWallsTable();
+      const poly = computePolygon();
+      updateKPIs(poly);
+      draw();
+    }
+
+    $("materialType").addEventListener("change", (e) => {
+      state.materialType = e.target.value;
+      state.formatId = FORMAT_CATALOG[state.materialType][0].id;
+      populateFormats();
+      updateAll();
+    });
+
+    $("tileFormat").addEventListener("change", (e) => {
+      state.formatId = e.target.value;
+      const list = FORMAT_CATALOG[state.materialType] || FORMAT_CATALOG.gres;
+      const found = list.find((i) => i.id === state.formatId);
+      applyFormatPreset(found, true);
+      updateAll();
+    });
+
+    ["tileW", "tileH", "thickMm", "jointMm", "wastePct", "packM2", "priceM2"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        state.tileW = Number($("tileW").value) || 60;
+        state.tileH = Number($("tileH").value) || 120;
+        state.thickMm = Number($("thickMm").value) || 5;
+        state.jointMm = Number($("jointMm").value) || 0;
+        state.wastePct = Number($("wastePct").value) || 0;
+        state.packM2 = Number($("packM2").value) || 1;
+        state.priceM2 = Number($("priceM2").value) || 0;
+        updateAll();
+      });
+    });
+
+    $("pattern").addEventListener("change", (e) => {
+      state.pattern = e.target.value;
+      draw();
+    });
+
+    $("btnAddWall").addEventListener("click", () => {
+      state.walls.push({ lenCm: 250, turn: 90 });
+      updateAll();
+    });
+
+    $("btnAutoFitLast").addEventListener("click", () => {
+      if (state.walls.length < 3) return;
+      const tempWalls = state.walls.slice(0, -1);
+      let heading = 0, x = 0, y = 0;
+      tempWalls.forEach((w, i) => {
+        if (i > 0) heading = (heading + Number(w.turn || 0)) % 360;
+        const rad = (heading * Math.PI) / 180;
+        x += Math.cos(rad) * Number(w.lenCm || 0);
+        y += Math.sin(rad) * Number(w.lenCm || 0);
+      });
+      const distCm = Math.hypot(0 - x, 0 - y);
+      state.walls[state.walls.length - 1].lenCm = Math.max(20, Math.round(distCm));
+      updateAll();
+    });
+
+    $("btnCloseRoom").addEventListener("click", () => $("btnAutoFitLast").click());
+
+    $("btnPresetRect").addEventListener("click", () => {
+      state.walls = [
+        { lenCm: 480, turn: 0 },
+        { lenCm: 360, turn: 90 },
+        { lenCm: 480, turn: 90 },
+        { lenCm: 360, turn: 90 }
+      ];
+      updateAll();
+    });
+
+    $("btnPresetL").addEventListener("click", () => {
+      state.walls = [
+        { lenCm: 520, turn: 0 },
+        { lenCm: 240, turn: 90 },
+        { lenCm: 220, turn: -90 },
+        { lenCm: 260, turn: 90 },
+        { lenCm: 300, turn: 90 },
+        { lenCm: 500, turn: 90 }
+      ];
+      updateAll();
+    });
+
+    $("planFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          state.plan.img = img;
+          state.plan.x = 0;
+          state.plan.y = 0;
+          state.plan.scale = 1;
+          state.plan.calPoints = [];
+          draw();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    $("planOpacity").addEventListener("input", (e) => {
+      state.plan.opacity = Number(e.target.value);
+      draw();
+    });
+
+    function setMode(mode) {
+      state.mode = mode;
+      $("toolView").classList.toggle("active", mode === "view");
+      $("toolCalibrate").classList.toggle("active", mode === "calibrate");
+      $("statusHint").textContent = mode === "calibrate"
+        ? "Клікни 2 точки відомої стіни на плані, щоб виставити масштаб у см."
+        : "Сітка: 50 см. Перетягуй полотно для навігації.";
+    }
+
+    $("toolView").addEventListener("click", () => setMode("view"));
+    $("toolCalibrate").addEventListener("click", () => {
+      state.plan.calPoints = [];
+      setMode("calibrate");
+      draw();
+    });
+    $("btnCalibrate").addEventListener("click", () => $("toolCalibrate").click());
+
+    $("btnResetPlan").addEventListener("click", () => {
+      state.plan.x = 0; state.plan.y = 0; state.plan.scale = 1; state.plan.calPoints = [];
+      draw();
+    });
+    $("btnClearPlan").addEventListener("click", () => {
+      state.plan.img = null; state.plan.calPoints = [];
+      draw();
+    });
+
+    $("btnZoomIn").addEventListener("click", () => { state.view.scale *= 1.15; draw(); });
+    $("btnZoomOut").addEventListener("click", () => { state.view.scale /= 1.15; draw(); });
+    $("btnCenter").addEventListener("click", () => { state.view.x = 80; state.view.y = 80; draw(); });
+    $("btnPrint").addEventListener("click", () => window.print());
+
+    canvas.addEventListener("mousedown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const wpt = screenToWorld(sx, sy);
+
+      if (state.mode === "calibrate") {
+        state.plan.calPoints.push(wpt);
+        if (state.plan.calPoints.length === 2) {
+          const [p1, p2] = state.plan.calPoints;
+          const distCm = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          const targetCm = Math.max(20, Number($("refCm").value) || 420);
+          if (distCm > 0.01) {
+            state.plan.scale *= targetCm / distCm;
+          }
+          setMode("view");
+        }
+        draw();
+        return;
+      }
+
+      state.dragging = { sx, sy, vx: state.view.x, vy: state.view.y };
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!state.dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      state.view.x = state.dragging.vx + (sx - state.dragging.sx);
+      state.view.y = state.dragging.vy + (sy - state.dragging.sy);
+      draw();
+    });
+
+    window.addEventListener("mouseup", () => { state.dragging = null; });
+    window.addEventListener("resize", resizeCanvas);
+
+    populateFormats();
+    updateAll();
+    resizeCanvas();
+  </script>
+</body>
+</html>
